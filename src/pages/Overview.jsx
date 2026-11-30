@@ -21,6 +21,11 @@ export default function Overview({ t, L, tx, animals, cameras, alerts, openProfi
   React.useEffect(() => { const k = e => e.key === 'Escape' && setOpen(null); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const big = open ? wall.find(w => w.a.id === open) : null;
   // Exact fit: the 3x3 wall takes exactly the screen height left below the menus (and above the phone tab bar)
+  const bigRef = React.useRef(null); const [bigH, setBigH] = React.useState(null);
+  React.useLayoutEffect(() => { // enlarged camera: the picture takes what is left of the screen (minus the button row under it)
+    if (!open) return; const fit = () => { const el = bigRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; const nav = document.querySelector('nav.fixed'); setBigH(Math.max(240, window.innerHeight - top - (nav ? nav.offsetHeight : 0) - 84)); };
+    fit(); const t1 = setTimeout(fit, 300); window.addEventListener('resize', fit); return () => { clearTimeout(t1); window.removeEventListener('resize', fit); };
+  }, [open]);
   const wallRef = React.useRef(null); const [wallH, setWallH] = React.useState(null); const [wallCols, setWallCols] = React.useState(4);
   React.useLayoutEffect(() => {
     const fit = () => { const el = wallRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; const nav = document.querySelector('nav.fixed'); const bottom = (nav ? nav.offsetHeight : 0) + (window.innerWidth < 768 ? 12 : 20); const cols = window.innerWidth >= 768 ? 4 : 3, rows = 12 / cols, gap = cols === 4 ? 12 : 8, cellW = (el.clientWidth - (cols - 1) * gap) / cols; /* never flatter than 2.5:1, even on very short windows (the page scrolls a little instead) */ const minH = rows * (cellW / 2.5 + 40) + (rows - 1) * gap; setWallH(Math.max(Math.min(minH, 3 * 130), 3 * 110, window.innerHeight - top - bottom)); setWallCols(cols); };
@@ -99,7 +104,7 @@ export default function Overview({ t, L, tx, animals, cameras, alerts, openProfi
             <span className="text-[13px] font-bold px-2.5 py-1 rounded-full bg-white/25 whitespace-nowrap">{word}</span>
             <button onClick={() => setOpen(null)} title={t.wallClose} className="w-9 h-9 rounded-full bg-white/25 hover:bg-white/40 grid place-items-center"><X size={18} /></button>
           </div>
-          <div onClick={() => setOpen(null)} className="cursor-zoom-out" style={{ height: 'min(62vh, 56.25vw)' }}>
+          <div ref={bigRef} onClick={() => setOpen(null)} className="cursor-zoom-out" style={{ height: bigH || 'min(62vh, 56.25vw)' }}>
             {cam ? <CamFeed fill cam={cam} animals={[a]} label={() => ({ color: bs.color, node: null })} /> : <div className="h-full relative"><Photo a={a} className="w-full h-full" /></div>}
           </div>
           <div className="px-4 py-3 flex items-center gap-3 flex-wrap">

@@ -56,10 +56,10 @@ export default function CamFeed({ cam, animals, label, children, className = '',
 // Thumbnail strip for choosing a camera. status(cam) -> color of the dot (e.g. emotion of the animal on it).
 export function CamPicker({ cams, value, onChange, tx, status }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2.5">
+    <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin] -mb-1">
       {cams.map(c => (
-        <button key={c.id} onClick={() => onChange(c.id)} className={`relative rounded-xl overflow-hidden text-left transition border-2 ${value === c.id ? 'border-ocean shadow-lift' : 'border-transparent hover:border-[#B9D6EE]'} ${status && ['#E67E22', '#E74C3C'].includes(status(c)) ? 'ring-2 ring-[#E74C3C] ring-offset-1' : ''}`}>
-          <img src={camSrc(c)} alt="" className="w-full h-[72px] object-cover" />
+        <button key={c.id} onClick={() => onChange(c.id)} className={`relative flex-none w-[112px] md:w-[124px] rounded-xl overflow-hidden text-left transition border-2 ${value === c.id ? 'border-ocean shadow-lift' : 'border-transparent hover:border-[#B9D6EE]'} ${status && ['#E67E22', '#E74C3C'].includes(status(c)) ? 'ring-2 ring-[#E74C3C] ring-offset-1' : ''}`}>
+          <img src={camSrc(c)} alt="" className="w-full h-[58px] object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-navy/85 via-navy/20 to-transparent" />
           <div className="absolute left-2 bottom-1.5 right-2 text-white"><div className="font-mono text-[9px] tracking-[.12em] opacity-80">{c.live ? <span className="text-[#FF8A80] font-bold">● LIVE · PI</span> : `CAM ${c.id}`}</div><div className="text-[12px] font-semibold leading-tight truncate">{tx(c.name)}</div></div>
           {status && <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full ring-2 ring-white/80" style={{ background: status(c) }} />}

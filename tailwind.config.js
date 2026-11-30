@@ -7,13 +7,14 @@ export default {
     fontFamily: { sans: ['"IBM Plex Sans Thai"', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] },
     boxShadow: { card: '0 2px 12px rgba(15,42,74,.06)', lift: '0 12px 28px rgba(15,42,74,.12)' },
     keyframes: {
+      scanline: { '0%': { top: '0%' }, '50%': { top: '100%' }, '100%': { top: '0%' } },
       pulse2: { '0%,100%': { opacity: 1 }, '50%': { opacity: .3 } },
       scan: { '0%': { top: '-2px' }, '100%': { top: '100%' } },
       fadeIn: { from: { opacity: 0, transform: 'translateY(8px)' }, to: { opacity: 1, transform: 'none' } },
       toast: { from: { opacity: 0, transform: 'translateX(24px)' }, to: { opacity: 1, transform: 'none' } },
       blink: { '0%,49%': { opacity: 1 }, '50%,100%': { opacity: 0 } },
     },
-    animation: { pulse2: 'pulse2 2s infinite', scan: 'scan 5s linear infinite', fadeIn: 'fadeIn .3s ease', toast: 'toast .3s ease', blink: 'blink 1s infinite' },
+    animation: { scanline: 'scanline 2.4s ease-in-out infinite', pulse2: 'pulse2 2s infinite', scan: 'scan 5s linear infinite', fadeIn: 'fadeIn .3s ease', toast: 'toast .3s ease', blink: 'blink 1s infinite' },
   } },
   plugins: [],
 }

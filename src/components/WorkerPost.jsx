@@ -24,6 +24,11 @@ export default function WorkerPost({ t, L, tx, animals, cameras, alerts, openPro
   const animal = zone && zone.list.find(a => a.id === post.animal);
   const [pick, setPick] = React.useState(null);
   const panelRef = React.useRef(null);
+  const camRef = React.useRef(null); const [camH, setCamH] = React.useState(null);
+  React.useLayoutEffect(() => { // step 3: the camera card fills exactly what is left of the screen
+    const fit = () => { const el = camRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; const nav = document.querySelector('nav.fixed'); setCamH(Math.max(320, window.innerHeight - top - (nav ? nav.offsetHeight : 0) - 16)); };
+    fit(); const t1 = setTimeout(fit, 300); window.addEventListener('resize', fit); return () => { clearTimeout(t1); window.removeEventListener('resize', fit); };
+  }, [post.zone, post.animal]);
   const rowRef = React.useRef(null); const [rowH, setRowH] = React.useState(null);
   React.useLayoutEffect(() => {
     const fit = () => { const el = rowRef.current; if (!el || window.innerWidth < 1024) { setRowH(null); return; } const top = el.getBoundingClientRect().top + window.scrollY; setRowH(Math.max(400, window.innerHeight - top - 16)); };
@@ -124,14 +129,14 @@ export default function WorkerPost({ t, L, tx, animals, cameras, alerts, openPro
         {zone.list.length > 1 && <button onClick={() => set({ zone: zone.id, animal: null })} className="flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-white text-ink text-[13px] font-semibold shadow-card"><Repeat size={14} />{t.postChangeAnimal}</button>}
         <button onClick={() => set({})} className="flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-white text-ink text-[13px] font-semibold shadow-card"><MapIcon size={14} />{t.postChangeZone}</button>
       </div>
-      <div className="rounded-[20px] overflow-hidden border-[5px] bg-white shadow-card animate-fadeIn" style={{ borderColor: bs.color }}>
+      <div ref={camRef} className="rounded-[20px] overflow-hidden border-[5px] bg-white shadow-card animate-fadeIn flex flex-col" style={{ borderColor: bs.color, height: camH || undefined }}>
         <div className="flex items-center gap-3 px-3 md:px-4 py-2.5 text-white" style={{ background: bs.color }}>
           <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/30 text-[11px] font-mono"><span className="w-1.5 h-1.5 rounded-full bg-[#FF5252] animate-pulse2" />CAM {cam ? cam.id : '—'}</span>
           <span className="text-[24px]">{animal.emoji}</span>
           <div className="flex-1 min-w-0"><div className="font-bold text-[18px] leading-tight truncate">{tx(animal.name)} <span className="font-normal text-[13px] opacity-90">· {tx(animal.species)} · {tx(animal.enclosure)}</span></div></div>
           <span className="text-[13px] font-bold px-2.5 py-1 rounded-full bg-white/25 whitespace-nowrap">{word}</span>
         </div>
-        <div style={{ height: 'min(58vh, 56.25vw)' }}>{cam ? <CamFeed fill cam={cam} animals={[animal]} label={() => ({ color: bs.color, node: null })} /> : <Photo a={animal} className="w-full h-full" />}</div>
+        <div className="flex-1 min-h-0" style={camH ? undefined : { height: 'min(58vh, 56.25vw)' }}>{cam ? <CamFeed fill cam={cam} animals={[animal]} label={() => ({ color: bs.color, node: null })} /> : <Photo a={animal} className="w-full h-full" />}</div>
         <div className="px-4 py-3 flex items-center gap-3 flex-wrap">
           <EmotionPill emotion={animal.emotion} L={L} size="text-sm px-3 py-1.5" />
           <span className="text-[13px] text-muted">{t.healthScore} <b className="font-mono text-[15px]" style={{ color: hColor(animal.health) }}>{animal.health}</b></span>

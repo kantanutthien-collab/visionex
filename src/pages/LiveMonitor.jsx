@@ -12,6 +12,11 @@ export default function LiveMonitor({ t, L, tx, animals, cameras, camera, select
   const cam = cameras.find(c => c.id === camera) || cameras[0];
   if (!cam) return <ScanCard t={t} piUrl={piUrl} setPiUrl={setPiUrl} live={live} startScan={startScan} go={go} />;
   const byId = id => animals.find(a => a.id === id);
+  const feedRef = React.useRef(null); const [feedH, setFeedH] = React.useState(null);
+  React.useLayoutEffect(() => { // the camera picture fills what is left of the screen, so the whole feed is visible at 100% zoom
+    const fit = () => { const el = feedRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; const nav = document.querySelector('nav.fixed'); const w = el.clientWidth; setFeedH(Math.max(220, Math.min(w * 9 / 16 * 1.15, window.innerHeight - top - (nav ? nav.offsetHeight : 0) - 20))); };
+    fit(); const t1 = setTimeout(fit, 250), t2 = setTimeout(fit, 900); window.addEventListener('resize', fit); return () => { clearTimeout(t1); clearTimeout(t2); window.removeEventListener('resize', fit); };
+  }, [camera]);
   const scanning = scan?.phase === 'scanning';
   const pct = scanning ? scan.pct : 0;
   const stage = pct < 35 ? t.stageDetect : pct < 70 ? t.stageExtract : t.stageMatch;
@@ -27,7 +32,7 @@ export default function LiveMonitor({ t, L, tx, animals, cameras, camera, select
             <div className="flex-1 min-w-[180px]"><div className="text-[17px] font-bold">{tx(cam.name)}</div><div className="text-xs text-muted mt-0.5">{cam.boxes.map(b => byId(b.animalId)).filter(Boolean).map(a => tx(a.name)).filter((v, i, arr) => arr.indexOf(v) === i).join(', ')}</div></div>
             <button onClick={() => startScan()} disabled={scanning} className={`flex items-center gap-2 px-3.5 py-2 rounded-[10px] text-white text-[13px] font-semibold shadow-[0_4px_12px_rgba(39,174,96,.25)] transition hover:brightness-110 ${scanning ? 'bg-[#8A97A8]' : 'bg-leaf'}`}><ScanLine size={16} />{scanning ? t.scanning : t.scan}</button>
           </div>
-          <CamFeed cam={cam} animals={animals} label={label}>
+          <div ref={feedRef} style={{ height: feedH || undefined }} className={feedH ? '' : 'aspect-video'}><CamFeed fill cam={cam} animals={animals} label={label}>
             {scanning && <>
               <div className="absolute inset-0 bg-navy/35 z-[2]" />
               <div className="absolute left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-leaf to-transparent shadow-[0_0_16px_#27AE60] z-[3] transition-[top] duration-100" style={{ top: pct + '%' }} />
@@ -37,7 +42,7 @@ export default function LiveMonitor({ t, L, tx, animals, cameras, camera, select
               </div>
             </>}
             <div className="absolute top-3 left-3 flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 text-navy text-xs font-bold shadow"><span className="w-2 h-2 rounded-full bg-[#E74C3C] animate-pulse2" />{t.live}{cam.live ? null : ' · ' + t.simFeed}</div>
-          </CamFeed>
+          </CamFeed></div>
           {done && (
             <div className="px-5 py-[18px] border-t border-[#EEF2F7] animate-fadeIn">
               <div className="flex justify-between items-baseline flex-wrap gap-2"><div className="text-[15px] font-bold">{t.scanResult}</div><span className="font-mono text-[11px] text-[#8A97A8]">{scan.time}</span></div>
