@@ -5,6 +5,7 @@ import Photo from './Photo.jsx';
 import { EmotionPill } from './ui.jsx';
 import { BOX_STYLE, boxStatus, hColor } from '../lib/analysis.js';
 import { ZOO_ZONES, zoneOf } from '../data/zones.js';
+import ZooMap from './ZooMap.jsx';
 
 const POST_KEY = 'visionex-worker-post';
 export function loadPost() { try { return JSON.parse(localStorage.getItem(POST_KEY)) || {}; } catch { return {}; } }
@@ -28,26 +29,15 @@ export default function WorkerPost({ t, L, tx, animals, cameras, alerts, openPro
   if (!zone) return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3 flex-wrap"><div className="flex-1 min-w-[200px]"><div className="text-[20px] md:text-[22px] font-bold flex items-center gap-2"><MapIcon size={22} className="text-[#1F8A4C]" />{t.postMapTitle}</div><div className="text-[13px] text-muted">{t.postMapSub}</div></div><Steps /></div>
-      <div className="relative rounded-[24px] overflow-hidden border-4 border-[#BDE8CF] p-3 md:p-5" style={{ background: 'radial-gradient(circle at 20% 30%, #DFF3D6 0, transparent 45%), radial-gradient(circle at 80% 70%, #D4ECF7 0, transparent 45%), #EAF5E4' }}>
-        {/* paths between the zones */}
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden><path d="M50 0 V100 M0 50 H100" stroke="#C9B48A" strokeWidth="2.2" strokeDasharray="1 2.2" fill="none" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 10, opacity: .45 }} /></svg>
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 px-3 py-1.5 rounded-full bg-white shadow-card text-[12px] font-bold flex items-center gap-1.5"><MapPin size={14} className="text-[#E74C3C]" />{t.postEntrance}</div>
-        <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-5">
-          {zones.map(z => { const worst = z.list.map(statusOf).sort((x, y) => WORST[x] - WORST[y])[0], bs = BOX_STYLE[worst]; return (
-            <button key={z.id} onClick={() => set({ zone: z.id, animal: z.list.length === 1 ? z.list[0].id : null })} className="group relative text-left rounded-[22px] p-4 md:p-5 min-h-[150px] md:min-h-[190px] border-4 shadow-card transition hover:-translate-y-1 hover:shadow-lift flex flex-col" style={{ background: z.bg, borderColor: z.border }}>
-              <div className="flex items-start gap-3">
-                <span className="text-[40px] md:text-[52px] leading-none drop-shadow">{z.emoji}</span>
-                <div className="flex-1 min-w-0"><div className="text-[18px] md:text-[22px] font-extrabold leading-tight" style={{ color: z.ink }}>{z.name[L]}</div><div className="text-[12px] md:text-[13px] opacity-80" style={{ color: z.ink }}>{z.sub[L]}</div></div>
-                <span className="flex-none flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full bg-white/80" style={{ color: bs.color }}><span className="w-2.5 h-2.5 rounded-full" style={{ background: bs.color }} />{t[worst === 'ok' ? 'boxOk' : worst === 'watch' ? 'boxWatch' : 'boxDanger']}</span>
-              </div>
-              <div className="flex-1" />
-              <div className="flex items-end gap-2 mt-3">
-                <div className="flex -space-x-2">{z.list.map(a => <span key={a.id} className="w-10 h-10 md:w-12 md:h-12 rounded-full overflow-hidden border-[3px] bg-white" style={{ borderColor: BOX_STYLE[statusOf(a)].color }}><Photo a={a} className="w-full h-full" /></span>)}</div>
-                <span className="text-[12px] font-semibold ml-1" style={{ color: z.ink }}>{z.list.length} {t.postAnimals}</span>
-                <span className="ml-auto px-3 py-1.5 rounded-xl bg-white font-bold text-[13px] shadow group-hover:scale-105 transition" style={{ color: z.ink }}>{t.postGo} →</span>
-              </div>
-            </button>); })}
-        </div>
+      <ZooMap zones={zones} statusOf={statusOf} L={L} entrance={t.postEntrance} onPick={z => set({ zone: z.id, animal: z.list.length === 1 ? z.list[0].id : null })} />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+        {zones.map(z => { const worst = z.list.map(statusOf).sort((x, y) => WORST[x] - WORST[y])[0], bs = BOX_STYLE[worst]; return (
+          <button key={z.id} onClick={() => set({ zone: z.id, animal: z.list.length === 1 ? z.list[0].id : null })} className="flex items-center gap-2 px-3 py-2 rounded-xl border-2 text-left shadow-card hover:-translate-y-0.5 transition" style={{ background: z.bg, borderColor: z.border, color: z.ink }}>
+            <span className="relative flex-none w-3 h-3 rounded-full bg-[#E53935] border-2 border-white shadow" />
+            <span className="text-[20px]">{z.emoji}</span>
+            <span className="flex-1 min-w-0"><span className="block font-extrabold text-[13px] md:text-[14px] truncate">{z.name[L]}</span><span className="block text-[11px] opacity-80 truncate">{z.list.map(a => a.emoji).join(' ')} · {z.list.length} {t.postAnimals}</span></span>
+            <span className="w-2.5 h-2.5 rounded-full flex-none" style={{ background: bs.color }} />
+          </button>); })}
       </div>
     </div>);
 
@@ -55,7 +45,7 @@ export default function WorkerPost({ t, L, tx, animals, cameras, alerts, openPro
   if (!animal) return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3 flex-wrap">
-        <button onClick={() => set({})} className="flex items-center gap-2 pl-2 pr-4 py-2 rounded-xl bg-white font-extrabold text-[14px] shadow-card ring-2 ring-[#BDE8CF] hover:scale-105 transition text-[#1F8A4C]"><span className="w-7 h-7 rounded-lg grid place-items-center text-white bg-[#1F8A4C]"><ArrowLeft size={18} strokeWidth={3} /></span>{t.postBackMap}</button>
+        <button onClick={() => set({})} className="flex-none flex items-center gap-2 pl-2 pr-4 py-2 rounded-xl bg-[#E53935] text-white font-extrabold text-[14px] md:text-[16px] shadow-lg ring-4 ring-[#E53935]/25 hover:bg-[#C62828] hover:scale-105 active:scale-95 transition"><span className="w-7 h-7 rounded-lg grid place-items-center bg-white/25"><ArrowLeft size={18} strokeWidth={3} /></span>{t.postBackMap}</button>
         <div className="flex-1 min-w-[200px]"><div className="text-[20px] md:text-[22px] font-bold">{zone.emoji} {zone.name[L]}</div><div className="text-[13px] text-muted">{t.postPickSub}</div></div><Steps />
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -72,6 +62,7 @@ export default function WorkerPost({ t, L, tx, animals, cameras, alerts, openPro
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2 flex-wrap">
+        <button onClick={() => set(zone.list.length > 1 ? { zone: zone.id, animal: null } : {})} className="flex-none flex items-center gap-2 pl-2 pr-4 py-2 rounded-xl bg-[#E53935] text-white font-extrabold text-[14px] md:text-[16px] shadow-lg ring-4 ring-[#E53935]/25 hover:bg-[#C62828] hover:scale-105 active:scale-95 transition"><span className="w-7 h-7 rounded-lg grid place-items-center bg-white/25"><ArrowLeft size={18} strokeWidth={3} /></span>{zone.list.length > 1 ? t.postBack : t.postBackMap}</button>
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E8F8EF] text-[#1F8A4C] text-[13px] font-bold"><MapPin size={15} />{t.postMine}: {zone.emoji} {zone.name[L]} › {animal.emoji} {tx(animal.name)}</div>
         <div className="flex-1" />
         {zone.list.length > 1 && <button onClick={() => set({ zone: zone.id, animal: null })} className="flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-white text-ink text-[13px] font-semibold shadow-card"><Repeat size={14} />{t.postChangeAnimal}</button>}
