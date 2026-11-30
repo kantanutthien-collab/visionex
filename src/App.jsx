@@ -341,7 +341,7 @@ export default function App() {
           </button>); })}
         {mobile && <div className="flex gap-1.5 ml-auto pl-2 flex-none"><LangSeg /><ModeSeg /></div>}
       </div>
-      <div className="px-4 md:px-6 pt-3 print:hidden">
+      <div className="px-4 md:px-6 pt-2.5 print:hidden">
         <div className={`rounded-2xl px-4 md:px-5 py-2 md:py-2.5 text-[12px] md:text-[14px] font-semibold flex items-center gap-2.5 md:gap-3 text-white shadow-[0_6px_18px_rgba(15,41,66,.18)] ${mode === 'admin' ? 'bg-gradient-to-r from-[#0F2942] via-[#14508F] to-[#168DE2]' : 'bg-gradient-to-r from-[#1F7A4C] via-[#1E8F6A] to-[#20B5A8]'}`}>
           {mode === 'admin' ? <Shield size={18} /> : <HardHat size={18} />}<span className="whitespace-nowrap font-extrabold">{mode === 'admin' ? t.roleAdminBar : t.roleWorkerBar}</span><span className="w-px h-4 bg-white/40 flex-none" /><span className="opacity-90 font-normal truncate">{mode === 'admin' ? t.roleAdminSub : t.roleWorkerSub}</span>
         </div>
