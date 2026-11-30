@@ -7,6 +7,16 @@ export function fitRect(aspect, feed = FEED) {
   if (aspect >= feed) { const h = feed / aspect * 100; return { left: 0, top: (100 - h) / 2, width: 100, height: h }; }
   const w = aspect / feed * 100; return { left: (100 - w) / 2, top: 0, width: w, height: 100 };
 }
+// fill mode: zoom the photo in so it fills more of the box, but never so far that the animals' boxes get cut off
+function zoomRect(aspect, feed, boxes) {
+  const base = fitRect(aspect, feed); if (!boxes.length) return base;
+  const x0 = Math.min(...boxes.map(b => b.x)), y0 = Math.min(...boxes.map(b => b.y)), x1 = Math.max(...boxes.map(b => b.x + b.w)), y1 = Math.max(...boxes.map(b => b.y + b.h));
+  const cover = aspect < feed ? feed / aspect : aspect / feed, pad = 1.08;
+  const z = Math.max(1, Math.min(cover, 100 / ((x1 - x0 + 4) * base.width / 100) * pad, 100 / ((y1 - y0 + 4) * base.height / 100) * pad));
+  const w = base.width * z, h = base.height * z;
+  const place = (size, c) => size <= 100 ? (100 - size) / 2 : Math.min(0, Math.max(100 - size, 50 - c / 100 * size));
+  return { left: place(w, (x0 + x1) / 2), top: place(h, (y0 + y1) / 2), width: w, height: h };
+}
 // fill mode: the feed takes whatever size its parent gives it, so measure its real shape
 function useAspect(on) {
   const ref = React.useRef(null); const [a, setA] = React.useState(FEED);
@@ -17,7 +27,7 @@ function useAspect(on) {
 // cam: entry from CAMERAS. label(animal, box) -> { color, node }. children render on top (overlays, scan HUD).
 export default function CamFeed({ cam, animals, label, children, className = '', fill = false }) {
   const [ref, feed] = useAspect(fill);
-  const r = fitRect(camAspect(cam), fill ? feed : FEED), src = camSrc(cam);
+  const r = fill ? zoomRect(camAspect(cam), feed, cam.boxes.filter(b => animals.some(x => x.id === b.animalId))) : fitRect(camAspect(cam), FEED), src = camSrc(cam);
   return (
     <div ref={ref} className={`relative ${fill ? 'w-full h-full' : 'aspect-video'} overflow-hidden bg-[#0B1A2E] ${className}`}>
       {cam.stream ? <>
@@ -25,7 +35,8 @@ export default function CamFeed({ cam, animals, label, children, className = '',
         <img src={cam.stream} alt={cam.name.en} className="absolute inset-0 w-full h-full object-contain" />
       </> : <>
         <img src={src} alt="" aria-hidden className={`absolute inset-0 w-full h-full object-cover scale-110 ${fill ? 'blur-md opacity-90 brightness-90' : 'blur-2xl opacity-50'}`} />
-        <img src={src} alt={cam.name.en} className="absolute inset-0 w-full h-full object-contain" />
+        {fill ? <img src={src} alt={cam.name.en} className="absolute max-w-none" style={{ left: `${r.left}%`, top: `${r.top}%`, width: `${r.width}%`, height: `${r.height}%` }} />
+          : <img src={src} alt={cam.name.en} className="absolute inset-0 w-full h-full object-contain" />}
       </>}
       <div className="absolute inset-0 pointer-events-none bg-[repeating-linear-gradient(0deg,rgba(0,0,0,.07)_0_1px,transparent_1px_3px)]" />
       {cam.boxes.map(b => {
