@@ -9,12 +9,14 @@ import { recordRows, recordCSV, downloadCSV } from '../lib/record.js';
 import { loadAiKey } from '../lib/ai.js';
 import { Card, HealthBar, EmptyState, EmotionPill } from '../components/ui.jsx';
 import ScanCard from '../components/ScanCard.jsx';
+import WorkerPost, { loadPost } from '../components/WorkerPost.jsx';
 
 export default function Overview({ t, L, tx, animals, cameras, alerts, openProfile, go, selectCamera, mode, tasksPending, tasks, piUrl, setPiUrl, live, startScan, addExample, record = {} }) {
   const ORDER = { danger: 0, watch: 1, ok: 2 };
   const wall = animals.map(a => ({ a, cam: cameras.find(c => c.id === a.camera), st: boxStatus(a, alerts) })).sort((x, y) => (x.cam?.id ?? 99) - (y.cam?.id ?? 99) || ORDER[x.st] - ORDER[y.st]); // CAM 1 → 9 in order
   const HABITATS_ACTIVE = HABITATS.filter(h => h.animals.some(id => animals.some(a => a.id === id)));
   const [showAll, setShowAll] = React.useState(false);
+  const [post, setPost] = React.useState(loadPost); // worker's chosen zone + animal
   const [open, setOpen] = React.useState(null); // id of the camera box that is enlarged (click in / click out)
   React.useEffect(() => { const k = e => e.key === 'Escape' && setOpen(null); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const big = open ? wall.find(w => w.a.id === open) : null;
@@ -33,10 +35,11 @@ export default function Overview({ t, L, tx, animals, cameras, alerts, openProfi
   // "Needs you now": everything a keeper must act on, most urgent first
   const byId = id => animals.find(a => a.id === id);
   const items = [];
-  alerts.filter(al => !al.handled && al.severity !== 'info').forEach(al => { const a = byId(al.animalId); if (a) items.push({ sev: al.severity === 'urgent' ? 0 : 1, emoji: a.emoji, title: `${tx(a.name)} · ${t[al.severity]}`, sub: `${tx(al.reason)} · ${al.time}`, label: t.viewProfile, run: () => openProfile(a.id) }); });
-  animals.filter(a => (a.emotion === 'stressed' || a.emotion === 'agitated') && !alerts.some(al => !al.handled && al.animalId === a.id)).forEach(a => items.push({ sev: 1, emoji: a.emoji, title: `${tx(a.name)} · ${t.prAnimal}`, sub: `${EMOTIONS[a.emotion][L]} · ${tx(a.enclosure)}`, label: t.viewProfile, run: () => openProfile(a.id) }));
-  HABITATS_ACTIVE.forEach(h => h.sensors.filter(x => sensorStatus(x) === 'out').forEach(x => items.push({ sev: 1, emoji: '🌡️', title: `${tx(h.name)} · ${t.prSensor}`, sub: `${SENSOR_LABELS[x.key][L]} ${x.value}${x.unit} (${t.habRange} ${x.range[0]}–${x.range[1]})`, label: t.prCheck, run: () => go('habitat') })));
-  (tasks?.routine || []).filter(x => x.overdue && !x.done).forEach(x => { const a = x.animalId ? byId(x.animalId) : null; items.push({ sev: 2, emoji: a ? a.emoji : '📋', title: `${tx(x.title)} · ${t.prOverdue}`, sub: `${x.time}${a ? ' · ' + tx(a.name) : ''}`, label: t.prDoTask, run: () => go('tasks') }); });
+  alerts.filter(al => !al.handled && al.severity !== 'info').forEach(al => { const a = byId(al.animalId); if (a) items.push({ aid: [a.id], sev: al.severity === 'urgent' ? 0 : 1, emoji: a.emoji, title: `${tx(a.name)} · ${t[al.severity]}`, sub: `${tx(al.reason)} · ${al.time}`, label: t.viewProfile, run: () => openProfile(a.id) }); });
+  animals.filter(a => (a.emotion === 'stressed' || a.emotion === 'agitated') && !alerts.some(al => !al.handled && al.animalId === a.id)).forEach(a => items.push({ aid: [a.id], sev: 1, emoji: a.emoji, title: `${tx(a.name)} · ${t.prAnimal}`, sub: `${EMOTIONS[a.emotion][L]} · ${tx(a.enclosure)}`, label: t.viewProfile, run: () => openProfile(a.id) }));
+  HABITATS_ACTIVE.forEach(h => h.sensors.filter(x => sensorStatus(x) === 'out').forEach(x => items.push({ aid: h.animals, sev: 1, emoji: '🌡️', title: `${tx(h.name)} · ${t.prSensor}`, sub: `${SENSOR_LABELS[x.key][L]} ${x.value}${x.unit} (${t.habRange} ${x.range[0]}–${x.range[1]})`, label: t.prCheck, run: () => go('habitat') })));
+  (tasks?.routine || []).filter(x => x.overdue && !x.done).forEach(x => { const a = x.animalId ? byId(x.animalId) : null; items.push({ aid: x.animalId ? [x.animalId] : null, sev: 2, emoji: a ? a.emoji : '📋', title: `${tx(x.title)} · ${t.prOverdue}`, sub: `${x.time}${a ? ' · ' + tx(a.name) : ''}`, label: t.prDoTask, run: () => go('tasks') }); });
+  if (mode === 'worker' && post.animal) { const keep = items.filter(it => !it.aid || it.aid.includes(post.animal)); items.length = 0; items.push(...keep); } // workers only see what is about their own animal
   items.sort((x, y) => x.sev - y.sev);
   const SEV = [{ bg: '#FDEAEA', border: '#F2B8B5', color: '#C0392B', Icon: Siren }, { bg: '#FDF1E6', border: '#F5C9A0', color: '#B35C0F', Icon: AlertTriangle }, { bg: '#EEF2F7', border: '#DDE4EE', color: '#4A5A70', Icon: Clock }];
   const shown = showAll ? items : items.slice(0, 4);
@@ -79,12 +82,13 @@ export default function Overview({ t, L, tx, animals, cameras, alerts, openProfi
     </Card>);
   return (
     <>
-      {animals.length > 0 && <div className="flex items-center gap-3 flex-wrap -mb-3 md:-mb-4 -mt-1 md:-mt-2">
+      {mode === 'worker' && animals.length > 0 && <WorkerPost t={t} L={L} tx={tx} animals={animals} cameras={cameras} alerts={alerts} openProfile={openProfile} go={go} selectCamera={selectCamera} post={post} setPost={setPost} />}
+      {mode !== 'worker' && animals.length > 0 && <div className="flex items-center gap-3 flex-wrap -mb-3 md:-mb-4 -mt-1 md:-mt-2">
         <div className="flex-1 min-w-[160px]" title={t.wallSub}><span className="text-[15px] md:text-[16px] font-bold">{t.wallTitle} <span className="font-mono text-muted text-sm">{animals.length}</span></span><span className="hidden lg:inline text-[12px] text-muted ml-2">{t.wallSub}</span></div>
         <div className="flex gap-3 md:w-auto">{['ok', 'watch', 'danger'].map(k => <span key={k} className="flex items-center gap-1.5 text-[12px] font-bold" style={{ color: BOX_STYLE[k].color }}><span className="w-4 h-4 rounded-[5px] border-[3px]" style={{ borderColor: BOX_STYLE[k].color, background: BOX_STYLE[k].bg }} />{t[k === 'ok' ? 'boxOk' : k === 'watch' ? 'boxWatch' : 'boxDanger']}</span>)}</div>
       </div>}
       {animals.length === 0 && <EmptyState title={t.emptyTitle} sub={mode === 'admin' ? t.emptySub : t.emptyAskAdmin} action={mode === 'admin' ? t.emptyAdd : undefined} onAction={() => go('manage')} action2={mode === 'admin' ? t.addExample : undefined} onAction2={addExample} />}
-      {big && (() => { const { a, cam, st } = big, bs = BOX_STYLE[st], word = t[st === 'ok' ? 'boxOk' : st === 'watch' ? 'boxWatch' : 'boxDanger']; return (
+      {mode !== 'worker' && big && (() => { const { a, cam, st } = big, bs = BOX_STYLE[st], word = t[st === 'ok' ? 'boxOk' : st === 'watch' ? 'boxWatch' : 'boxDanger']; return (
         <Card className="!rounded-[20px] overflow-hidden border-[5px] animate-fadeIn" style={{ borderColor: bs.color }}>
           <div className="flex items-center gap-3 px-3 md:px-4 py-2.5 text-white" style={{ background: bs.color }}>
             <button onClick={() => setOpen(null)} className="group flex-none flex items-center gap-2 pl-2.5 pr-4 py-2 rounded-xl bg-white font-extrabold text-[14px] md:text-[16px] shadow-lg ring-4 ring-white/40 hover:scale-105 active:scale-95 transition" style={{ color: bs.color }}><span className="w-7 h-7 rounded-lg grid place-items-center text-white" style={{ background: bs.color }}><ArrowLeft size={18} strokeWidth={3} className="group-hover:-translate-x-0.5 transition" /></span><span className="hidden sm:inline">{t.wallClose}</span><span className="sm:hidden">{t.wallBack}</span></button>
@@ -107,6 +111,7 @@ export default function Overview({ t, L, tx, animals, cameras, alerts, openProfi
             <button onClick={() => { if (cam) selectCamera(cam.id); go('live'); }} className="flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-ocean text-white text-sm font-semibold"><Video size={15} />{t.navLive}</button>
           </div>
         </Card>); })()}
+      {mode !== 'worker' && <>
       <div ref={big ? null : wallRef} className={`grid ${big ? 'gap-3 md:gap-4 grid-cols-3 md:grid-cols-6' : 'wall9 gap-2 md:gap-3 grid-cols-3 grid-rows-4 md:grid-cols-4 md:grid-rows-3'}`} style={!big && wallH ? { height: wallH } : undefined}>
         {wall.map(({ a, cam, st }) => { const bs = BOX_STYLE[st], word = t[st === 'ok' ? 'boxOk' : st === 'watch' ? 'boxWatch' : 'boxDanger']; return (
           <button key={a.id} onClick={() => setOpen(open === a.id ? null : a.id)} className={`relative rounded-2xl overflow-hidden text-left border-[4px] bg-white shadow-card transition hover:-translate-y-1 hover:shadow-lift ${big ? '' : 'flex flex-col min-h-0'} ${st === 'danger' ? 'ring-4 ring-[#E74C3C]/25' : ''} ${open === a.id ? 'ring-4 ring-ocean/40' : ''}`} style={{ borderColor: bs.color, opacity: open && open !== a.id ? 0.7 : 1 }}>
@@ -120,6 +125,7 @@ export default function Overview({ t, L, tx, animals, cameras, alerts, openProfi
             </div>
           </button>); })}
       </div>
+      </>}
       <RolePanel />
       <Card className="!rounded-[18px] overflow-hidden border-2" style={{ borderColor: items.length ? SEV[items[0].sev].border : '#BDE8CF' }}>
         <div className="px-4 md:px-5 py-3.5 flex items-center gap-3 border-b border-[#EEF2F7]">
