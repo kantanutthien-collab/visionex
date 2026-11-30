@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, HardHat, Shield, Settings, Download, AlertTriangle, Video, Activity, Bell, FileText, ClipboardCheck, TrendingUp, Thermometer, Sparkles, ArrowRight, Siren, Clock, CheckCircle2 } from 'lucide-react';
+import { X, ArrowLeft, HardHat, Shield, Settings, Download, AlertTriangle, Video, Activity, Bell, FileText, ClipboardCheck, TrendingUp, Thermometer, Sparkles, ArrowRight, Siren, Clock, CheckCircle2 } from 'lucide-react';
 import { EMOTIONS, HABITATS, SENSOR_LABELS } from '../data/mock.js';
 import Photo from '../components/Photo.jsx';
 import { photoOf } from '../data/photos.js';
@@ -86,21 +86,22 @@ export default function Overview({ t, L, tx, animals, cameras, alerts, openProfi
       {animals.length === 0 && <EmptyState title={t.emptyTitle} sub={mode === 'admin' ? t.emptySub : t.emptyAskAdmin} action={mode === 'admin' ? t.emptyAdd : undefined} onAction={() => go('manage')} action2={mode === 'admin' ? t.addExample : undefined} onAction2={addExample} />}
       {big && (() => { const { a, cam, st } = big, bs = BOX_STYLE[st], word = t[st === 'ok' ? 'boxOk' : st === 'watch' ? 'boxWatch' : 'boxDanger']; return (
         <Card className="!rounded-[20px] overflow-hidden border-[5px] animate-fadeIn" style={{ borderColor: bs.color }}>
-          <div className="flex items-center gap-3 px-4 py-2.5 text-white" style={{ background: bs.color }}>
+          <div className="flex items-center gap-3 px-3 md:px-4 py-2.5 text-white" style={{ background: bs.color }}>
+            <button onClick={() => setOpen(null)} className="group flex-none flex items-center gap-2 pl-2.5 pr-4 py-2 rounded-xl bg-white font-extrabold text-[14px] md:text-[16px] shadow-lg ring-4 ring-white/40 hover:scale-105 active:scale-95 transition" style={{ color: bs.color }}><span className="w-7 h-7 rounded-lg grid place-items-center text-white" style={{ background: bs.color }}><ArrowLeft size={18} strokeWidth={3} className="group-hover:-translate-x-0.5 transition" /></span><span className="hidden sm:inline">{t.wallClose}</span><span className="sm:hidden">{t.wallBack}</span></button>
             <span className="text-[22px]">{a.emoji}</span>
             <div className="flex-1 min-w-0"><div className="font-bold text-[17px] leading-tight truncate">{tx(a.name)} <span className="font-normal text-[13px] opacity-90">· {tx(a.species)} · {tx(a.enclosure)}</span></div></div>
             <span className="text-[13px] font-bold px-2.5 py-1 rounded-full bg-white/25 whitespace-nowrap">{word}</span>
             <button onClick={() => setOpen(null)} title={t.wallClose} className="w-9 h-9 rounded-full bg-white/25 hover:bg-white/40 grid place-items-center"><X size={18} /></button>
           </div>
-          <div onClick={() => setOpen(null)} className="cursor-zoom-out">
-            {cam ? <CamFeed cam={cam} animals={[a]} label={() => ({ color: bs.color, node: null })} /> : <div className="aspect-video relative"><Photo a={a} className="w-full h-full" /></div>}
+          <div onClick={() => setOpen(null)} className="cursor-zoom-out" style={{ height: 'min(62vh, 56.25vw)' }}>
+            {cam ? <CamFeed fill cam={cam} animals={[a]} label={() => ({ color: bs.color, node: null })} /> : <div className="h-full relative"><Photo a={a} className="w-full h-full" /></div>}
           </div>
           <div className="px-4 py-3 flex items-center gap-3 flex-wrap">
             <EmotionPill emotion={a.emotion} L={L} size="text-sm px-3 py-1.5" />
             <span className="text-[13px] text-muted">{t.healthScore} <b className="font-mono text-[15px]" style={{ color: hColor(a.health) }}>{a.health}</b></span>
             <span className="text-[12px] text-muted font-mono">CAM {cam ? cam.id : '—'}</span>
             <div className="flex-1" />
-            <button onClick={() => setOpen(null)} className="px-3.5 py-2 rounded-[10px] bg-[#EEF2F7] text-ink text-sm font-semibold">← {t.wallClose}</button>
+            <button onClick={() => setOpen(null)} className="flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-white text-sm font-bold shadow" style={{ background: bs.color }}><ArrowLeft size={16} strokeWidth={3} />{t.wallClose}</button>
             <button onClick={() => openProfile(a.id)} className="px-3.5 py-2 rounded-[10px] bg-[#E8F1FC] text-ocean text-sm font-semibold">{t.viewProfile}</button>
             {mode === 'admin' && <button onClick={() => go('manage')} className="flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-[#EFEEFF] text-[#4C3FB8] text-sm font-semibold"><Settings size={15} />{t.editAnimal}</button>}
             <button onClick={() => { if (cam) selectCamera(cam.id); go('live'); }} className="flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-ocean text-white text-sm font-semibold"><Video size={15} />{t.navLive}</button>
