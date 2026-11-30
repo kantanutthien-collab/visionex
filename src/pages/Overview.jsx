@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, ArrowLeft, HardHat, Shield, Settings, Download, AlertTriangle, Video, Activity, Bell, FileText, ClipboardCheck, TrendingUp, Thermometer, Sparkles, ArrowRight, Siren, Clock, CheckCircle2 } from 'lucide-react';
+import { X, Camera, ArrowLeft, HardHat, Shield, Settings, Download, AlertTriangle, Video, Activity, Bell, FileText, ClipboardCheck, TrendingUp, Thermometer, Sparkles, ArrowRight, Siren, Clock, CheckCircle2 } from 'lucide-react';
 import { EMOTIONS, HABITATS, SENSOR_LABELS } from '../data/mock.js';
 import Photo from '../components/Photo.jsx';
 import { photoOf } from '../data/photos.js';
@@ -83,9 +83,11 @@ export default function Overview({ t, L, tx, animals, cameras, alerts, openProfi
   return (
     <>
       {mode === 'worker' && animals.length > 0 && <WorkerPost t={t} L={L} tx={tx} animals={animals} cameras={cameras} alerts={alerts} openProfile={openProfile} go={go} selectCamera={selectCamera} post={post} setPost={setPost} />}
-      {mode !== 'worker' && animals.length > 0 && <div className="flex items-center gap-3 flex-wrap -mb-3 md:-mb-4 -mt-1 md:-mt-2">
-        <div className="flex-1 min-w-[160px]" title={t.wallSub}><span className="text-[15px] md:text-[16px] font-bold">{t.wallTitle} <span className="font-mono text-muted text-sm">{animals.length}</span></span><span className="hidden lg:inline text-[12px] text-muted ml-2">{t.wallSub}</span></div>
-        <div className="flex gap-3 md:w-auto">{['ok', 'watch', 'danger'].map(k => <span key={k} className="flex items-center gap-1.5 text-[12px] font-bold" style={{ color: BOX_STYLE[k].color }}><span className="w-4 h-4 rounded-[5px] border-[3px]" style={{ borderColor: BOX_STYLE[k].color, background: BOX_STYLE[k].bg }} />{t[k === 'ok' ? 'boxOk' : k === 'watch' ? 'boxWatch' : 'boxDanger']}</span>)}</div>
+      {mode !== 'worker' && animals.length > 0 && <div className="flex items-center gap-3 md:gap-4 flex-wrap -mb-2 md:-mb-3 -mt-1">
+        <div className="flex items-center gap-2.5 md:gap-3"><Camera size={30} strokeWidth={2.2} className="text-[#0F2942] hidden sm:block" /><span className="text-[20px] md:text-[28px] font-extrabold text-[#0F2942] leading-none">{t.wallTitle}</span><span className="px-2.5 py-0.5 rounded-lg bg-[#EAF6FE] text-[#168DE2] font-extrabold text-[16px] md:text-[20px]">{animals.length}</span></div>
+        <span className="hidden lg:block w-px h-8 bg-[#C9DDF0]" />
+        <span className="hidden lg:block flex-1 min-w-0 text-[13px] text-muted truncate" title={t.wallSub}>{t.wallSub}</span>
+        <div className="flex gap-2 ml-auto">{['ok', 'watch', 'danger'].map(k => <span key={k} className="flex items-center gap-2 px-2.5 md:px-3.5 py-1.5 md:py-2 rounded-xl bg-white shadow-[0_2px_8px_rgba(15,41,66,.08)] text-[12px] md:text-[14px] font-bold text-[#0F2942]"><span className="w-4 h-4 md:w-5 md:h-5 rounded-[5px] border-[3px]" style={{ borderColor: BOX_STYLE[k].color }} />{t[k === 'ok' ? 'boxOk' : k === 'watch' ? 'boxWatch' : 'boxDanger']}</span>)}</div>
       </div>}
       {animals.length === 0 && <EmptyState title={t.emptyTitle} sub={mode === 'admin' ? t.emptySub : t.emptyAskAdmin} action={mode === 'admin' ? t.emptyAdd : undefined} onAction={() => go('manage')} action2={mode === 'admin' ? t.addExample : undefined} onAction2={addExample} />}
       {mode !== 'worker' && big && (() => { const { a, cam, st } = big, bs = BOX_STYLE[st], word = t[st === 'ok' ? 'boxOk' : st === 'watch' ? 'boxWatch' : 'boxDanger']; return (
@@ -114,14 +116,14 @@ export default function Overview({ t, L, tx, animals, cameras, alerts, openProfi
       {mode !== 'worker' && <>
       <div ref={big ? null : wallRef} className={`grid ${big ? 'gap-3 md:gap-4 grid-cols-3 md:grid-cols-6' : 'wall9 gap-2 md:gap-3 grid-cols-3 grid-rows-4 md:grid-cols-4 md:grid-rows-3'}`} style={!big && wallH ? { height: wallH } : undefined}>
         {wall.map(({ a, cam, st }) => { const bs = BOX_STYLE[st], word = t[st === 'ok' ? 'boxOk' : st === 'watch' ? 'boxWatch' : 'boxDanger']; return (
-          <button key={a.id} onClick={() => setOpen(open === a.id ? null : a.id)} className={`relative rounded-2xl overflow-hidden text-left border-[4px] bg-white shadow-card transition hover:-translate-y-1 hover:shadow-lift ${big ? '' : 'flex flex-col min-h-0'} ${st === 'danger' ? 'ring-4 ring-[#E74C3C]/25' : ''} ${open === a.id ? 'ring-4 ring-ocean/40' : ''}`} style={{ borderColor: bs.color, opacity: open && open !== a.id ? 0.7 : 1 }}>
+          <button key={a.id} onClick={() => setOpen(open === a.id ? null : a.id)} className={`relative rounded-[18px] overflow-hidden text-left border-[3px] bg-white shadow-[0_4px_14px_rgba(15,41,66,.10)] transition hover:-translate-y-1 hover:shadow-lift ${big ? '' : 'flex flex-col min-h-0'} ${st === 'danger' ? 'ring-4 ring-[#E74C3C]/20' : ''} ${open === a.id ? 'ring-4 ring-[#168DE2]/40' : ''}`} style={{ borderColor: bs.color, opacity: open && open !== a.id ? 0.7 : 1 }}>
             {big ? (cam ? <CamFeed cam={cam} animals={[a]} label={() => ({ color: bs.color, node: null })} /> : <div className="aspect-video relative"><Photo a={a} className="w-full h-full" /></div>)
               : <div className="flex-1 min-h-0">{cam ? <CamFeed fill cam={cam} animals={[a]} label={() => ({ color: bs.color, node: null })} /> : <Photo a={a} className="w-full h-full" />}</div>}
-            {!big && <div className="absolute top-1 left-1 md:top-2 md:left-2 flex items-center gap-1 md:gap-1.5 px-1.5 md:px-2 py-0.5 rounded-full bg-black/55 text-white text-[8px] md:text-[10px] font-mono tracking-wide"><span className="w-1.5 h-1.5 rounded-full bg-[#FF5252] animate-pulse2" />CAM {cam ? cam.id : '—'}</div>}
-            <div className={`flex-none flex items-center gap-1.5 md:gap-2 text-white ${big ? 'px-2 py-1' : 'px-1.5 md:px-3 py-1'}`} style={{ background: bs.color }}>
+            {!big && <div className="absolute top-1 left-1 md:top-2 md:left-2 flex items-center gap-1 md:gap-1.5 px-1.5 md:px-2.5 py-0.5 md:py-1 rounded-full bg-black/70 text-white text-[8px] md:text-[11px] font-extrabold tracking-wide"><span className="w-1.5 h-1.5 rounded-full bg-[#FF5252] animate-pulse2" />CAM {cam ? cam.id : '—'}</div>}
+            <div className={`flex-none flex items-center gap-1.5 md:gap-2 text-[#0F2942] bg-white ${big ? 'px-2 py-1' : 'px-1.5 md:px-3 py-1 md:py-1.5'}`} style={{ background: st === 'ok' ? '#fff' : bs.bg }}>
               <span className={big ? 'text-[13px]' : 'text-[12px] md:text-[16px]'}>{a.emoji}</span>
               <span className={`font-bold truncate flex-1 min-w-0 ${big ? 'text-[11px]' : 'text-[11px] md:text-[15px]'}`}>{tx(a.name)}</span>
-              {!big && <span className="hidden lg:inline shrink-0 text-[12px] font-bold px-2 py-0.5 rounded-full bg-white/25 whitespace-nowrap">{word}</span>}
+              {!big && <span className="hidden lg:inline shrink-0 text-[12px] font-extrabold px-2.5 py-0.5 rounded-full whitespace-nowrap" style={{ color: bs.color, background: st === 'ok' ? '#E8F7EE' : '#fff' }}>{word}</span>}
             </div>
           </button>); })}
       </div>

@@ -328,15 +328,23 @@ export default function App() {
         {mode === 'admin' && <button onClick={simulate} title={t.simulate} className={mobile ? 'flex items-center gap-1.5 h-10 px-3 rounded-[10px] bg-white border-2 border-[#CFE0F5] text-ocean text-sm font-bold' : 'flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-ocean hover:bg-[#1B6FC4] text-white text-sm font-semibold transition'}><Zap size={16} />{mobile ? t.demo : t.simulate}</button>}
         {!mobile && <><LangSeg /><ModeSeg /></>}
       </header>
-      <div className="relative sticky top-[61px] md:top-[65px] z-[9] backdrop-blur-md border-b px-4 md:px-6 py-2 flex gap-2 overflow-x-auto [scrollbar-width:none] print:hidden" style={{ background: `linear-gradient(90deg, ${pageColor}26, ${pageColor}0D 60%, rgba(255,255,255,.75))`, borderColor: pageColor + '33' }}><i className="motif" style={{ opacity: .07 }} />
-        {curCat[4].map(([k, Icon, label]) => { const on = page === k || (page === 'profile' && k === 'overview'); const col = PAGE_COLOR[k]; return (
-          <button key={k} onClick={() => go(k)} className="flex items-center gap-2 px-3.5 py-2 rounded-full text-[13px] font-bold whitespace-nowrap border-2 transition" style={on ? { background: col, borderColor: col, color: '#fff' } : { borderColor: col + '55', color: col, background: '#fff' }}>
+      <div className="relative sticky top-[61px] md:top-[65px] z-[9] backdrop-blur-md border-b border-[#D6E8F7] px-4 md:px-6 py-2.5 flex gap-2 md:gap-3 overflow-x-auto [scrollbar-width:none] print:hidden" style={{ background: 'linear-gradient(90deg, rgba(234,246,254,.92), rgba(234,246,254,.8) 60%, rgba(220,239,253,.9))' }}><i className="motif" style={{ opacity: .06 }} />
+        <svg viewBox="0 0 380 60" className="hidden lg:block absolute right-6 bottom-0 h-[52px] w-auto pointer-events-none" aria-hidden fill="#9FCDF2" opacity=".75">
+          <path d="M20 60 V40 M20 44 l-10 -8 M20 46 l12 -9" stroke="#9FCDF2" strokeWidth="3" /><ellipse cx="20" cy="33" rx="30" ry="7" />
+          <path d="M150 60 l3 -22 l-2 -0 M168 60 l2 -22 M178 60 l2 -20 M196 60 l-1 -21" stroke="#9FCDF2" strokeWidth="4" strokeLinecap="round" /><ellipse cx="174" cy="36" rx="28" ry="10" /><path d="M192 34 L206 4 L214 2 L222 6 L216 9 L211 8 L200 38Z" /><path d="M210 2 l-1 -4 M214 1 l1 -4" stroke="#9FCDF2" strokeWidth="2" />
+          <path d="M250 60 l2 -14 M262 60 l1 -14 M268 60 l1 -13 M278 60 l-1 -13" stroke="#9FCDF2" strokeWidth="3" strokeLinecap="round" /><ellipse cx="264" cy="44" rx="17" ry="6" /><path d="M276 42 L285 22 L291 21 L296 24 L290 26 L283 46Z" />
+          <path d="M340 60 V36 M340 40 l-12 -8 M340 42 l14 -10" stroke="#9FCDF2" strokeWidth="3.5" /><ellipse cx="340" cy="28" rx="38" ry="9" />
+        </svg>
+        {curCat[4].map(([k, Icon, label]) => { const on = page === k || (page === 'profile' && k === 'overview'); return (
+          <button key={k} onClick={() => go(k)} className={`relative flex items-center gap-2 px-4 md:px-5 py-2 md:py-2.5 rounded-2xl text-[13px] md:text-[15px] font-bold whitespace-nowrap transition ${on ? 'bg-[#168DE2] text-white shadow-[0_6px_16px_rgba(22,141,226,.35)]' : 'bg-white text-[#0F2942] shadow-[0_2px_8px_rgba(15,41,66,.08)] hover:bg-[#F5FAFF]'}`}>
             <Icon size={15} />{label}{pageBadge[k] > 0 && <span className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] grid place-items-center ${on ? 'bg-white/25 text-white' : 'bg-[#E74C3C] text-white'}`}>{pageBadge[k]}</span>}
           </button>); })}
         {mobile && <div className="flex gap-1.5 ml-auto pl-2 flex-none"><LangSeg /><ModeSeg /></div>}
       </div>
-      <div className={`px-4 md:px-6 py-1.5 text-[12px] md:text-[13px] font-semibold flex items-center gap-2 text-white print:hidden ${mode === 'admin' ? 'bg-gradient-to-r from-navy to-[#4C3FB8]' : 'bg-gradient-to-r from-[#1F8A4C] to-[#0EA5A4]'}`}>
-        {mode === 'admin' ? <Shield size={14} /> : <HardHat size={14} />}<span className="whitespace-nowrap">{mode === 'admin' ? t.roleAdminBar : t.roleWorkerBar}</span><span className="opacity-85 font-normal truncate">· {mode === 'admin' ? t.roleAdminSub : t.roleWorkerSub}</span>
+      <div className="px-4 md:px-6 pt-3 print:hidden">
+        <div className={`rounded-2xl px-4 md:px-5 py-2 md:py-2.5 text-[12px] md:text-[14px] font-semibold flex items-center gap-2.5 md:gap-3 text-white shadow-[0_6px_18px_rgba(15,41,66,.18)] ${mode === 'admin' ? 'bg-gradient-to-r from-[#0F2942] via-[#14508F] to-[#168DE2]' : 'bg-gradient-to-r from-[#1F7A4C] via-[#1E8F6A] to-[#20B5A8]'}`}>
+          {mode === 'admin' ? <Shield size={18} /> : <HardHat size={18} />}<span className="whitespace-nowrap font-extrabold">{mode === 'admin' ? t.roleAdminBar : t.roleWorkerBar}</span><span className="w-px h-4 bg-white/40 flex-none" /><span className="opacity-90 font-normal truncate">{mode === 'admin' ? t.roleAdminSub : t.roleWorkerSub}</span>
+        </div>
       </div>
       {(() => { const urg = alerts.filter(a => !a.handled && a.severity === 'urgent'); if (!urg.length || page === 'alerts') return null; const a = animals.find(x => x.id === urg[0].animalId); if (!a) return null; return (
         <button onClick={() => go('alerts')} className="w-full text-left bg-[#E74C3C] text-white px-4 md:px-6 py-2.5 flex items-center gap-3 shadow-[0_4px_12px_rgba(231,76,60,.35)] print:hidden">
