@@ -328,7 +328,7 @@ export default function App() {
         {mode === 'admin' && <button onClick={simulate} title={t.simulate} className={mobile ? 'flex items-center gap-1.5 h-10 px-3 rounded-[10px] bg-white border-2 border-[#CFE0F5] text-ocean text-sm font-bold' : 'flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-ocean hover:bg-[#1B6FC4] text-white text-sm font-semibold transition'}><Zap size={16} />{mobile ? t.demo : t.simulate}</button>}
         {!mobile && <><LangSeg /><ModeSeg /></>}
       </header>
-      <div className="relative sticky top-[61px] md:top-[65px] z-[9] backdrop-blur-md border-b border-[#D6E8F7] px-4 md:px-6 py-2.5 flex gap-2 md:gap-3 overflow-x-auto [scrollbar-width:none] print:hidden" style={{ background: 'linear-gradient(90deg, rgba(234,246,254,.92), rgba(234,246,254,.8) 60%, rgba(220,239,253,.9))' }}><i className="motif" style={{ opacity: .06 }} />
+      <div className="relative sticky top-[61px] md:top-[65px] z-[9] backdrop-blur-md border-b border-[#D6E8F7] px-4 md:px-6 py-2.5 flex gap-2 md:gap-3 overflow-x-auto [scrollbar-width:none] print:hidden" style={{ background: 'linear-gradient(90deg, rgba(234,246,254,.92), rgba(234,246,254,.8) 60%, rgba(220,239,253,.9))' }}><i className="motif" />
         <svg viewBox="0 0 380 60" className="hidden lg:block absolute right-6 bottom-0 h-[52px] w-auto pointer-events-none" aria-hidden fill="#9FCDF2" opacity=".75">
           <path d="M20 60 V40 M20 44 l-10 -8 M20 46 l12 -9" stroke="#9FCDF2" strokeWidth="3" /><ellipse cx="20" cy="33" rx="30" ry="7" />
           <path d="M150 60 l3 -22 l-2 -0 M168 60 l2 -22 M178 60 l2 -20 M196 60 l-1 -21" stroke="#9FCDF2" strokeWidth="4" strokeLinecap="round" /><ellipse cx="174" cy="36" rx="28" ry="10" /><path d="M192 34 L206 4 L214 2 L222 6 L216 9 L211 8 L200 38Z" /><path d="M210 2 l-1 -4 M214 1 l1 -4" stroke="#9FCDF2" strokeWidth="2" />
@@ -339,12 +339,11 @@ export default function App() {
           <button key={k} onClick={() => go(k)} className={`relative flex items-center gap-2 px-4 md:px-5 py-2 md:py-2.5 rounded-2xl text-[13px] md:text-[15px] font-bold whitespace-nowrap transition ${on ? 'bg-[#168DE2] text-white shadow-[0_6px_16px_rgba(22,141,226,.35)]' : 'bg-white text-[#0F2942] shadow-[0_2px_8px_rgba(15,41,66,.08)] hover:bg-[#F5FAFF]'}`}>
             <Icon size={15} />{label}{pageBadge[k] > 0 && <span className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] grid place-items-center ${on ? 'bg-white/25 text-white' : 'bg-[#E74C3C] text-white'}`}>{pageBadge[k]}</span>}
           </button>); })}
+        <span title={mode === 'admin' ? t.roleAdminSub : t.roleWorkerSub} className={`flex-none self-center flex items-center gap-2 pl-2.5 pr-3.5 py-1.5 rounded-full bg-white border text-[12px] md:text-[13px] font-bold whitespace-nowrap shadow-[0_2px_8px_rgba(15,41,66,.06)] print:hidden ${mobile ? '' : 'ml-auto lg:mr-[340px]'} ${mode === 'admin' ? 'border-[#CFE3F7] text-[#0F2942]' : 'border-[#CDEBDB] text-[#17603A]'}`}>
+          <span className="relative flex w-2.5 h-2.5"><span className={`absolute inset-0 rounded-full animate-ping opacity-60 ${mode === 'admin' ? 'bg-[#168DE2]' : 'bg-[#27AE60]'}`} /><span className={`relative w-2.5 h-2.5 rounded-full ${mode === 'admin' ? 'bg-[#168DE2]' : 'bg-[#27AE60]'}`} /></span>
+          {mode === 'admin' ? <Shield size={14} /> : <HardHat size={14} />}{mode === 'admin' ? t.roleAdminBar : t.roleWorkerBar}
+        </span>
         {mobile && <div className="flex gap-1.5 ml-auto pl-2 flex-none"><LangSeg /><ModeSeg /></div>}
-      </div>
-      <div className="px-4 md:px-6 pt-2.5 print:hidden">
-        <div className={`rounded-2xl px-4 md:px-5 py-2 md:py-2.5 text-[12px] md:text-[14px] font-semibold flex items-center gap-2.5 md:gap-3 text-white shadow-[0_6px_18px_rgba(15,41,66,.18)] ${mode === 'admin' ? 'bg-gradient-to-r from-[#0F2942] via-[#14508F] to-[#168DE2]' : 'bg-gradient-to-r from-[#1F7A4C] via-[#1E8F6A] to-[#20B5A8]'}`}>
-          {mode === 'admin' ? <Shield size={18} /> : <HardHat size={18} />}<span className="whitespace-nowrap font-extrabold">{mode === 'admin' ? t.roleAdminBar : t.roleWorkerBar}</span><span className="w-px h-4 bg-white/40 flex-none" /><span className="opacity-90 font-normal truncate">{mode === 'admin' ? t.roleAdminSub : t.roleWorkerSub}</span>
-        </div>
       </div>
       {(() => { const urg = alerts.filter(a => !a.handled && a.severity === 'urgent'); if (!urg.length || page === 'alerts') return null; const a = animals.find(x => x.id === urg[0].animalId); if (!a) return null; return (
         <button onClick={() => go('alerts')} className="w-full text-left bg-[#E74C3C] text-white px-4 md:px-6 py-2.5 flex items-center gap-3 shadow-[0_4px_12px_rgba(231,76,60,.35)] print:hidden">
@@ -352,7 +351,7 @@ export default function App() {
           <span className="flex-1 min-w-0 text-sm font-semibold truncate">{a.emoji} {txL(a.name)}: {txL(urg[0].reason)}{urg.length > 1 ? ` · ${t.urgentMore} ${urg.length - 1}` : ''}</span>
           <span className="text-sm font-bold whitespace-nowrap">{t.prOpenAlerts} →</span>
         </button>); })()}
-      <main className={`flex-1 w-full max-w-[1400px] mx-auto p-4 md:p-6 flex flex-col gap-5 md:gap-6 min-w-0 print:p-0 ${mobile ? 'pb-24' : ''}`}>
+      <main className={`flex-1 w-full max-w-[2200px] mx-auto px-4 md:px-6 py-4 md:py-5 flex flex-col gap-5 md:gap-6 min-w-0 print:p-0 ${mobile ? 'pb-24' : ''}`}>
         {page !== 'overview' && <div className="flex items-center gap-3 -mb-1"><span className="w-10 h-10 rounded-xl grid place-items-center text-white shadow-md flex-none" style={{ background: `linear-gradient(135deg, ${pageColor}, ${pageColor}B3)` }}>{PageIcon && <PageIcon size={20} />}</span><div className="min-w-0"><div className="text-[20px] md:text-[22px] font-bold leading-tight" style={{ color: pageColor }}>{titles[page]?.[0]}</div>{titles[page]?.[1] && <div className="text-[12px] text-muted leading-tight truncate">{titles[page][1]}</div>}</div></div>}
         <Page {...ctx} />
       </main>

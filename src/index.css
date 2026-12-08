@@ -23,10 +23,10 @@ body {
 @media print { aside, header, .print\:hidden { display: none !important; } body { background: #fff; } .card { box-shadow: none; border: 1px solid #DDE4EE; } }
 
 /* ลวดลาย: paw prints, leaves and little suns tiled faintly behind everything */
-body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url('./assets/motif-dark.svg') 0 0/240px 240px; opacity: .075; }
-.topbar::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url('./assets/motif-dark.svg') 0 0/200px 200px; opacity: .07; }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url('./assets/motif-dark.svg') 0 0/240px 240px; opacity: .03; }
+.topbar::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url('./assets/motif-dark.svg') 0 0/200px 200px; opacity: .03; }
 /* .motif sits behind the content of any host that has its own stacking context (z-index or .isolate) */
-.motif { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url('./assets/motif-dark.svg') 0 0/200px 200px; opacity: .09; }
+.motif { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url('./assets/motif-dark.svg') 0 0/200px 200px; opacity: .03; }
 .motif-light { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url('./assets/motif-light.svg') 0 0/180px 180px; opacity: .13; }
 
 /* Role tints: workers get a green top bar, admins a navy/purple one, so the switch is visible at once */

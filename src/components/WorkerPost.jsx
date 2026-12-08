@@ -1,12 +1,12 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, MapPin, Video, Repeat, Map as MapIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MapPin, Video, Repeat, Map as MapIcon, PawPrint, CheckCircle2, AlertTriangle, ChevronRight } from 'lucide-react';
 import { photoOf, focusOf } from '../data/photos.js';
 import CamFeed from './CamFeed.jsx';
 import Photo from './Photo.jsx';
 import { EmotionPill } from './ui.jsx';
 import { BOX_STYLE, boxStatus, hColor } from '../lib/analysis.js';
 import { ZOO_ZONES, zoneOf } from '../data/zones.js';
-import ZooMap from './ZooMap.jsx';
+import ZooMap, { ZONE_LOOK } from './ZooMap.jsx';
 
 const POST_KEY = 'visionex-worker-post';
 export function loadPost() { try { return JSON.parse(localStorage.getItem(POST_KEY)) || {}; } catch { return {}; } }
@@ -41,67 +41,74 @@ export default function WorkerPost({ t, L, tx, animals, cameras, alerts, openPro
         <React.Fragment key={i}>{i > 0 && <span className="text-[#9AB3D6] text-[18px]">›</span>}<span className={`flex items-center gap-1.5 md:gap-2 pl-1.5 pr-3 md:pr-4 py-1.5 rounded-full shadow-card ${on ? 'bg-[#1565D8] text-white' : 'bg-white text-ink'}`}><b className={`w-5 h-5 md:w-7 md:h-7 rounded-full grid place-items-center text-[11px] md:text-[14px] ${on ? 'bg-white text-[#1565D8]' : done ? 'bg-[#27AE60] text-white' : 'bg-[#3D8BF2] text-white'}`}>{done ? '✓' : i + 1}</b>{s}</span></React.Fragment>); })}
     </div>);
 
-  // Step 1: zoo map + side panel for the selected zone
+  // Step 1: summary cards, zoo map and a side panel listing the selected zone's animals
   if (!zone) {
     const z = zones.find(x => x.id === pick) || [...zones].sort((x, y) => WORST[x.worst] - WORST[y.worst])[0];
     const choose = x => { setPick(x.id); if (window.innerWidth < 1024) setTimeout(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
-    const ok = z.list.filter(a => statusOf(a) === 'ok').length;
-    const camA = [...z.list].sort((x, y) => WORST[statusOf(x)] - WORST[statusOf(y)])[0], cam = cameras.find(c => c.id === camA.camera);
     const other = L === 'th' ? 'en' : 'th';
+    const all = zones.flatMap(x => x.list), okAll = all.filter(a => statusOf(a) === 'ok').length, badAll = all.length - okAll;
+    const pct = n => all.length ? Math.round(n / all.length * 100) : 0;
+    const zOk = z.list.filter(a => statusOf(a) === 'ok').length;
+    const look = ZONE_LOOK[z.id] || ZONE_LOOK.other, ZIcon = look.Icon;
+    const STATUS = { ok: t.boxOk, watch: t.boxWatch, danger: t.boxDanger };
+    const Pill = ({ s }) => <span className="flex-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold" style={{ background: BOX_STYLE[s].bg, color: BOX_STYLE[s].color }}><span className="w-1.5 h-1.5 rounded-full" style={{ background: BOX_STYLE[s].color }} />{STATUS[s]}</span>;
+    const cards = [
+      { Icon: PawPrint, value: all.length, label: t.postTotal, color: '#168DE2', soft: '#E4F2FD' },
+      { Icon: MapIcon, value: zones.length, label: t.postZones, color: '#0F2942', soft: '#EAF0F7', extra: <span className="flex gap-1">{zones.map(x => { const lk = ZONE_LOOK[x.id] || ZONE_LOOK.other; return <span key={x.id} title={x.name[L]} className="w-5 h-5 rounded-md grid place-items-center" style={{ background: lk.soft, color: lk.color }}><lk.Icon size={12} strokeWidth={2.5} /></span>; })}</span> },
+      { Icon: CheckCircle2, value: okAll, label: t.postNormal, color: '#27AE60', soft: '#E8F8EF', bar: pct(okAll) },
+      { Icon: AlertTriangle, value: badAll, label: t.postAttention, color: badAll ? '#E74C3C' : '#64748B', soft: badAll ? '#FDEAEA' : '#EEF2F7', bar: pct(badAll) },
+    ];
     return (
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3 md:gap-5 flex-wrap">
-          <div className="flex items-center gap-3 md:gap-4">
-            <span className="w-11 h-11 md:w-14 md:h-14 rounded-2xl grid place-items-center bg-white shadow-card text-[#1565D8]"><MapIcon size={30} strokeWidth={2.2} /></span>
-            <span className="text-[26px] md:text-[34px] font-extrabold text-ink leading-none">{t.postMapBig}</span>
-          </div>
-          <span className="hidden md:block w-px h-12 bg-[#C9D6E6]" />
-          <div className="flex-1 min-w-[200px]"><div className="text-[15px] md:text-[20px] font-bold text-ink">{t.postPickToday}</div><div className="text-[12px] md:text-[14px] text-muted">{t.roleWorkerSub}</div></div>
+        <div className="flex items-center gap-3 md:gap-4 flex-wrap">
+          <span className="w-10 h-10 md:w-11 md:h-11 rounded-xl grid place-items-center bg-white border border-[#DCE7F2] text-[#168DE2] shadow-[0_2px_8px_rgba(15,41,66,.06)] flex-none"><MapIcon size={22} strokeWidth={2.2} /></span>
+          <div className="flex-1 min-w-[200px]"><div className="text-[20px] md:text-[24px] font-extrabold text-[#0F2942] leading-tight">{t.postMapBig}</div><div className="text-[12px] md:text-[14px] text-[#64748B] font-semibold">{t.postPickToday}</div></div>
           <Steps />
         </div>
-        <div ref={rowRef} className="flex flex-col lg:flex-row gap-4 items-stretch lg:justify-center" style={rowH ? { height: rowH } : undefined}>
-          <div className="w-full min-w-0 lg:flex-none lg:self-start" style={rowH ? { width: `min(${rowH * 1000 / 640}px, calc(100% - 336px))` } : undefined}>
-            <ZooMap zones={zones} t={t} L={L} sel={z.id} onSelect={choose} onOpen={enter} />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3">
+          {cards.map(c => (
+            <div key={c.label} className="rounded-2xl bg-white border border-[#E3EBF5] shadow-[0_2px_10px_rgba(15,41,66,.05)] px-3.5 md:px-4 py-2.5 md:py-3 flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 md:w-11 md:h-11 rounded-xl grid place-items-center flex-none" style={{ background: c.soft, color: c.color }}><c.Icon size={21} strokeWidth={2.3} /></span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline gap-2"><span className="text-[22px] md:text-[26px] font-extrabold leading-none" style={{ color: c.color === '#0F2942' ? c.color : c.color }}>{c.value}</span>{c.bar != null && <span className="text-[12px] font-bold text-[#94A3B8]">{c.bar}%</span>}</div>
+                <div className="text-[12px] md:text-[13px] font-semibold text-[#64748B] truncate">{c.label}</div>
+              </div>
+              {c.extra && <div className="hidden xl:block">{c.extra}</div>}
+              {c.bar != null && <div className="hidden xl:block w-16 h-1.5 rounded-full bg-[#EEF2F7] overflow-hidden"><div className="h-full rounded-full" style={{ width: `${c.bar}%`, background: c.color }} /></div>}
+            </div>))}
+        </div>
+        <div ref={rowRef} className="flex flex-col lg:flex-row gap-3 md:gap-4 items-stretch" style={rowH ? { height: rowH } : undefined}>
+          <div className="w-full min-w-0 lg:flex-1">
+            <ZooMap fill={!!rowH} h={rowH} zones={zones} t={t} L={L} tx={tx} sel={z.id} onSelect={choose} onOpen={enter} onAnimal={(x, a) => set({ zone: x.id, animal: a.id })} />
           </div>
-          <div ref={panelRef} className="w-full lg:flex-1 lg:min-w-[320px] lg:max-w-[440px] flex flex-col rounded-[24px] bg-white shadow-lift overflow-hidden lg:overflow-y-auto [scrollbar-width:thin] border border-[#E3EBF5] scroll-mt-4">
-            <div className="relative h-[96px] lg:h-[15%] lg:min-h-[66px] lg:max-h-[120px] flex-none overflow-hidden" style={{ background: z.bg }}>
-              <img src={photoOf(z.list[0])} alt="" className="absolute right-0 top-0 h-full w-[70%] object-cover" style={{ objectPosition: focusOf(z.list[0]) }} />
-              <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${z.ink} 0%, ${z.ink}EE 35%, ${z.ink}55 70%, transparent 100%)` }} />
-              <div className="relative h-full flex items-center gap-3 px-4">
-                <span className="w-14 h-14 rounded-full bg-white grid place-items-center text-[30px] shadow-lg flex-none">{z.emoji}</span>
-                <div className="min-w-0 text-white drop-shadow"><div className="text-[24px] md:text-[26px] font-extrabold leading-tight truncate">{z.name[L]}</div><div className="text-[14px] opacity-90 truncate">{z.name[other]}</div></div>
-              </div>
+          <div ref={panelRef} className="w-full lg:flex-none lg:w-[clamp(320px,27%,460px)] flex flex-col rounded-[22px] bg-white border border-[#E3EBF5] shadow-[0_8px_24px_rgba(15,41,66,.08)] overflow-hidden scroll-mt-4">
+            <div className="px-4 pt-4 pb-3 flex items-center gap-3 border-b border-[#EEF2F7]">
+              <span className="w-11 h-11 rounded-xl grid place-items-center flex-none" style={{ background: look.soft, color: look.color }}><ZIcon size={22} strokeWidth={2.3} /></span>
+              <div className="min-w-0 flex-1"><div className="text-[18px] md:text-[20px] font-extrabold text-[#0F2942] leading-tight truncate">{z.name[L]}</div><div className="text-[12px] text-[#64748B] font-semibold truncate">{z.name[other]}</div></div>
+              <Pill s={z.worst} />
             </div>
-            <div className="p-3.5 flex-1 flex flex-col gap-3 min-h-0">
-              <div className="grid grid-cols-3 gap-2">
-                {[['🐾', z.list.length, t.postTotal, '#1565D8', '#EEF4FD'], ['✅', ok, t.boxOk, '#1F8A4C', '#EAF7EF'], ['⚠️', z.bad, t.postAlerts, z.bad ? '#D63A2F' : '#6B7A90', z.bad ? '#FDECEA' : '#F1F4F8']].map(([e, n, l, c, bg]) => (
-                  <div key={l} className="rounded-xl px-2 py-1.5 text-center" style={{ background: bg }}><div className="flex items-center justify-center gap-1.5 text-[22px] font-extrabold leading-none" style={{ color: c }}><span className="text-[17px]">{e}</span>{n}</div><div className="text-[12px] font-semibold mt-1" style={{ color: c }}>{l}</div></div>))}
-              </div>
-              <div>
-                <div className="flex items-center mb-1.5"><span className="font-bold text-[14px] text-ink flex-1">{t.postInZone}</span><button onClick={() => set({ zone: z.id, animal: null })} className="text-[13px] font-bold text-[#1565D8]">{t.postSeeAll} →</button></div>
-                <div className="flex gap-1.5">
-                  {z.list.slice(0, z.list.length > 5 ? 4 : 5).map(a => <button key={a.id} onClick={() => set({ zone: z.id, animal: a.id })} title={tx(a.name)} className="w-[18%] max-w-[64px] aspect-square rounded-xl overflow-hidden border-[3px] hover:scale-105 transition" style={{ borderColor: BOX_STYLE[statusOf(a)].color }}><img src={photoOf(a)} alt={tx(a.name)} className="w-full h-full object-cover" style={{ objectPosition: focusOf(a) }} /></button>)}
-                  {z.list.length > 5 && <button onClick={() => set({ zone: z.id, animal: null })} className="w-[18%] max-w-[64px] aspect-square rounded-xl bg-[#EEF2F7] grid place-items-center font-extrabold text-[18px] text-muted">+{z.list.length - 4}</button>}
-                </div>
-              </div>
-              <div className={rowH && rowH < 440 ? 'hidden' : ''}>
-                <div className="font-bold text-[14px] text-ink mb-1.5 flex items-center gap-1.5">{t.postLatestCam} <Video size={15} className="text-[#1565D8]" /></div>
-                <button onClick={() => set({ zone: z.id, animal: camA.id })} className="w-full flex items-center gap-3 text-left">
-                  <div className="relative w-[42%] max-w-[170px] aspect-video rounded-xl overflow-hidden flex-none">
-                    {cam ? <CamFeed fill cam={cam} animals={[camA]} label={() => ({ color: BOX_STYLE[statusOf(camA)].color, node: null })} /> : <Photo a={camA} className="w-full h-full" />}
-                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#E53935] text-white text-[10px] font-extrabold tracking-wide">LIVE</span>
-                    <span className="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full bg-black/55 grid place-items-center text-white text-[11px]">▶</span>
-                  </div>
-                  <div className="min-w-0 text-[13px]"><div className="font-extrabold text-ink flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ background: BOX_STYLE[statusOf(camA)].color }} />CAM {cam ? cam.id : '—'}</div><div className="text-muted truncate">{camA.emoji} {tx(camA.name)}</div><div className="text-muted mt-1">{t.postUpdated}</div><div className="text-muted">{camA.minutesAgo ?? 0} {t.postMinAgo}</div></div>
-                </button>
-              </div>
-              <button onClick={() => enter(z)} className="mt-auto w-full py-3 rounded-2xl bg-[#1565D8] hover:bg-[#0F55BA] text-white text-[17px] font-extrabold shadow-lg flex items-center justify-center gap-2 transition active:scale-[.98]">{t.postChoose} <ArrowRight size={20} strokeWidth={3} /></button>
+            <div className="px-4 py-2.5 flex items-center gap-2 text-[12px] font-bold text-[#64748B] border-b border-[#EEF2F7]">
+              <span className="flex items-center gap-1.5"><PawPrint size={14} className="text-[#168DE2]" />{z.list.length} {t.postAnimals}</span><span className="text-[#CBD5E1]">•</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-[#27AE60]" />{zOk} {t.boxOk}</span><span className="text-[#CBD5E1]">•</span>
+              <span className="flex items-center gap-1.5"><AlertTriangle size={14} style={{ color: z.bad ? '#E74C3C' : '#94A3B8' }} />{z.bad} {t.postAttention}</span>
+            </div>
+            <div className="px-4 pt-3 pb-1.5 text-[12px] font-extrabold tracking-wide uppercase text-[#94A3B8]">{t.postInZone}</div>
+            <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin] px-2 pb-2">
+              {[...z.list].sort((x, y) => WORST[statusOf(x)] - WORST[statusOf(y)]).map(a => { const s = statusOf(a); return (
+                <button key={a.id} onClick={() => set({ zone: z.id, animal: a.id })} className="group w-full flex items-center gap-3 px-2 py-2 rounded-xl text-left hover:bg-[#F3F8FD] transition">
+                  <span className="relative flex-none"><img src={photoOf(a)} alt={tx(a.name)} className="w-12 h-12 rounded-xl object-cover" style={{ objectPosition: focusOf(a) }} /><span className="absolute -right-1 -bottom-1 w-3.5 h-3.5 rounded-full border-2 border-white" style={{ background: BOX_STYLE[s].color }} /></span>
+                  <span className="min-w-0 flex-1"><span className="block text-[15px] font-extrabold text-[#0F2942] truncate">{tx(a.name)}</span><span className="block text-[12px] text-[#64748B] font-semibold truncate">{tx(a.species)}</span></span>
+                  <Pill s={s} />
+                  <ChevronRight size={18} className="flex-none text-[#94A3B8] group-hover:text-[#168DE2] group-hover:translate-x-0.5 transition" />
+                </button>); })}
+            </div>
+            <div className="p-3 border-t border-[#EEF2F7]">
+              <button onClick={() => enter(z)} className="w-full py-2.5 md:py-3 rounded-xl bg-[#168DE2] hover:bg-[#1279C4] text-white text-[15px] md:text-[16px] font-extrabold shadow-[0_6px_16px_rgba(22,141,226,.3)] flex items-center justify-center gap-2 transition active:scale-[.98]">{t.postChoose} <ArrowRight size={18} strokeWidth={2.8} /></button>
             </div>
           </div>
         </div>
       </div>);
   }
-
   // Step 2: pick the animal in that zone
   if (!animal) return (
     <div className="flex flex-col gap-3">
