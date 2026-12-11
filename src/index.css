@@ -36,3 +36,6 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 /* Home camera wall: 3x3 grid that uses the full page width on every screen (computer, tablet, phone). */
 .wall9 { width: 100%; }
 
+
+/* touchscreens: taps react instantly (no double-tap page zoom on buttons), no grey flash */
+button, a, [role=button], label, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

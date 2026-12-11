@@ -87,7 +87,7 @@ export default function WorkerPost({ t, L, tx, animals, cameras, alerts, openPro
               <div className="min-w-0 flex-1"><div className="text-[18px] md:text-[20px] font-extrabold text-[#0F2942] leading-tight truncate">{z.name[L]}</div><div className="text-[12px] text-[#64748B] font-semibold truncate">{z.name[other]}</div></div>
               <Pill s={z.worst} />
             </div>
-            <div className="px-4 py-2.5 flex items-center gap-2 text-[12px] font-bold text-[#64748B] border-b border-[#EEF2F7]">
+            <div className="px-4 py-2.5 flex items-center flex-wrap gap-x-2 gap-y-1 text-[12px] font-bold text-[#64748B] border-b border-[#EEF2F7] [&>span]:whitespace-nowrap">
               <span className="flex items-center gap-1.5"><PawPrint size={14} className="text-[#168DE2]" />{z.list.length} {t.postAnimals}</span><span className="text-[#CBD5E1]">•</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-[#27AE60]" />{zOk} {t.boxOk}</span><span className="text-[#CBD5E1]">•</span>
               <span className="flex items-center gap-1.5"><AlertTriangle size={14} style={{ color: z.bad ? '#E74C3C' : '#94A3B8' }} />{z.bad} {t.postAttention}</span>

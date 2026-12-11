@@ -95,20 +95,32 @@ const GRASS = `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' w
 const FADE = 'linear-gradient(90deg, transparent 0, #000 2.5%, #000 97.5%, transparent 100%)';
 
 export default function ZooMap({ fill, h, t, ...p }) {
-  const [zoom, setZoom] = React.useState(1), [pan, setPan] = React.useState([0, 0]);
-  const box = React.useRef(null), drag = React.useRef(null);
-  const clamp = (z, [x, y]) => { const el = box.current; if (!el || z === 1) return [0, 0]; const mx = el.offsetWidth * (z - 1) / 2, my = el.offsetHeight * (z - 1) / 2; return [Math.max(-mx, Math.min(mx, x)), Math.max(-my, Math.min(my, y))]; };
-  const zoomTo = z => { z = Math.max(1, Math.min(2.5, z)); setZoom(z); setPan(pp => clamp(z, pp.map(v => v * z / zoom))); };
-  const down = e => { if (zoom === 1) return; drag.current = { x: e.clientX, y: e.clientY, p: pan, moved: false }; };
-  const move = e => { const d = drag.current; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true; setPan(clamp(zoom, [d.p[0] + dx, d.p[1] + dy])); };
-  const up = () => { setTimeout(() => { drag.current = null; }, 0); };
+  const [zoom, setZoomS] = React.useState(1), [pan, setPan] = React.useState([0, 0]);
+  const zr = React.useRef(1), setZoom = z => { zr.current = z; setZoomS(z); };
+  const box = React.useRef(null), drag = React.useRef(null), pts = React.useRef(new globalThis.Map()), pinch = React.useRef(null);
+  const clamp = (z, [x, y]) => { const el = box.current; if (!el || z <= 1) return [0, 0]; const mx = el.offsetWidth * (z - 1) / 2, my = el.offsetHeight * (z - 1) / 2; return [Math.max(-mx, Math.min(mx, x)), Math.max(-my, Math.min(my, y))]; };
+  const zoomTo = z => { z = Math.max(1, Math.min(2.5, z)); const old = zr.current; setZoom(z); setPan(pp => clamp(z, pp.map(v => v * z / old))); };
+  const dist = () => { const [a, b] = [...pts.current.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  // mouse/one finger: drag when zoomed in · two fingers: pinch to zoom
+  const down = e => {
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.current.size === 2) { pinch.current = { d: dist(), z: zr.current }; drag.current = { ...(drag.current || { p: pan }), moved: true }; return; }
+    if (zr.current > 1) drag.current = { x: e.clientX, y: e.clientY, p: pan, moved: false };
+  };
+  const move = e => {
+    if (!pts.current.has(e.pointerId)) return;
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch.current && pts.current.size === 2) { zoomTo(pinch.current.z * dist() / pinch.current.d); return; }
+    const d = drag.current; if (!d || d.x == null) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 6) d.moved = true; setPan(clamp(zr.current, [d.p[0] + dx, d.p[1] + dy]));
+  };
+  const up = e => { pts.current.delete(e.pointerId); if (pts.current.size < 2) pinch.current = null; if (!pts.current.size) setTimeout(() => { drag.current = null; }, 0); };
   const stopClick = e => { if (drag.current?.moved) { e.stopPropagation(); e.preventDefault(); } };
-  const ctl = 'w-9 h-9 grid place-items-center text-[#0F2942] hover:bg-[#EAF6FE] disabled:opacity-35 transition';
+  const ctl = 'w-9 h-9 [@media(pointer:coarse)]:w-12 [@media(pointer:coarse)]:h-12 grid place-items-center text-[#0F2942] hover:bg-[#EAF6FE] active:bg-[#D6ECFD] disabled:opacity-35 transition';
   return (
     <div className={`relative overflow-hidden rounded-[22px] border border-[#DCE7F2] bg-[#B5D8A0] shadow-[0_8px_24px_rgba(15,41,66,.08)] ${fill ? 'w-full h-full flex items-center justify-center' : 'w-full'}`} style={{ backgroundImage: fill ? GRASS : undefined }}>
       <div ref={box} className="relative w-full" style={fill ? { width: `min(100%, ${(h - 4) * 1000 / 640}px)`, ...(zoom === 1 ? { WebkitMaskImage: FADE, maskImage: FADE } : null) } : undefined}>
-        <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} onClickCapture={stopClick}
-          className={zoom > 1 ? 'cursor-grab active:cursor-grabbing touch-none' : ''}
+        <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={e => e.pointerType === 'mouse' && up(e)} onClickCapture={stopClick}
+          className={zoom > 1 ? 'cursor-grab active:cursor-grabbing touch-none' : 'touch-pan-y'}
           style={{ transform: `translate(${pan[0]}px, ${pan[1]}px) scale(${zoom})`, transition: drag.current ? 'none' : 'transform .25s ease' }}><Map {...p} t={t} /></div>
       </div>
       {/* zoom controls */}
@@ -117,17 +129,20 @@ export default function ZooMap({ fill, h, t, ...p }) {
         <button onClick={() => zoomTo(zoom - .5)} disabled={zoom <= 1} className={ctl} title={t.postZoomOut} aria-label={t.postZoomOut}><Minus size={18} strokeWidth={2.5} /></button>
         <button onClick={() => { setZoom(1); setPan([0, 0]); }} disabled={zoom === 1} className={ctl} title={t.postZoomReset} aria-label={t.postZoomReset}><Maximize2 size={16} strokeWidth={2.5} /></button>
       </div>
+      {zoom === 1 && <span className="absolute left-3 top-3 px-2.5 py-1 rounded-full bg-white/90 text-[11px] md:text-[12px] font-bold text-[#0F2942] shadow z-[5] pointer-events-none">{t.postTapHint}</span>}
       {zoom > 1 && <span className="absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-white/90 text-[11px] font-bold text-[#0F2942] shadow z-[5]">{Math.round(zoom * 100)}% · {t.postDragHint}</span>}
     </div>);
 }
 
 function Map({ zones, t, L, tx, sel, onSelect, onOpen, onAnimal }) {
   const [hover, setHover] = React.useState(null), [tip, setTip] = React.useState(null);
+  const last = React.useRef({ id: null, at: 0 });
+  const tap = z => { const now = Date.now(), twice = last.current.id === z.id && now - last.current.at < 450; last.current = { id: twice ? null : z.id, at: now }; twice ? onOpen(z) : onSelect(z); };
   return (
     <div className="relative w-full aspect-[1000/640] select-none bg-[#B5D8A0]">
       <MapArt sel={sel} />
       <svg viewBox="0 0 1000 640" className="absolute inset-0 w-full h-full">
-        {zones.map(z => <path key={z.id} d={SHAPES[z.id]} fill={hover === z.id && sel !== z.id ? 'rgba(22,141,226,.08)' : 'transparent'} className="cursor-pointer" onMouseEnter={() => setHover(z.id)} onMouseLeave={() => setHover(null)} onClick={() => onSelect(z)} onDoubleClick={() => onOpen(z)} />)}
+        {zones.map(z => <path key={z.id} d={SHAPES[z.id]} fill={hover === z.id && sel !== z.id ? 'rgba(22,141,226,.08)' : 'transparent'} className="cursor-pointer" onMouseEnter={() => setHover(z.id)} onMouseLeave={() => setHover(null)} onClick={() => tap(z)} />)}
         {/* selected zone: soft blue glow + moving dashed outline */}
         {sel && SHAPES[sel] && <g pointerEvents="none"><path d={SHAPES[sel]} fill="rgba(22,141,226,.07)" stroke="#168DE2" strokeOpacity=".25" strokeWidth="16" /><path d={SHAPES[sel]} fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="10 9" className="animate-dash" /></g>}
       </svg>
@@ -145,7 +160,7 @@ function Map({ zones, t, L, tx, sel, onSelect, onOpen, onAnimal }) {
       <div className="absolute left-1/2 -translate-x-1/2 bottom-[2.6%] px-2 md:px-3 py-0.5 rounded-md bg-[#0F2942] text-white text-[8px] md:text-[12px] font-bold shadow">{t.postEntrance}</div>
       {/* zone label + marker */}
       {zones.map(z => { const [x, y] = PIN[z.id], line = zoneLine(z, t), pin = BOX_STYLE[z.worst].color, on = sel === z.id, { Icon, color, soft } = ZONE_LOOK[z.id] || ZONE_LOOK.other; return (
-        <button key={z.id} onClick={() => onSelect(z)} onDoubleClick={() => onOpen(z)} onMouseEnter={() => setHover(z.id)} onMouseLeave={() => setHover(null)} className="absolute -translate-x-1/2 -translate-y-full flex flex-col items-center" style={{ left: `${x}%`, top: `${y}%`, zIndex: on ? 4 : 3 }} aria-label={z.name[L]}>
+        <button key={z.id} onClick={() => tap(z)} onMouseEnter={() => setHover(z.id)} onMouseLeave={() => setHover(null)} className="absolute -translate-x-1/2 -translate-y-full flex flex-col items-center" style={{ left: `${x}%`, top: `${y}%`, zIndex: on ? 4 : 3 }} aria-label={z.name[L]}>
           <span className={`relative flex items-center gap-1.5 md:gap-2 pl-1 pr-2 md:pl-1.5 md:pr-3 py-1 md:py-1.5 rounded-lg md:rounded-xl bg-white whitespace-nowrap transition border ${on ? 'border-[#168DE2] ring-2 md:ring-4 ring-[#168DE2]/20' : 'border-transparent'} ${hover === z.id ? '-translate-y-0.5' : ''}`} style={{ boxShadow: '0 4px 14px rgba(15,41,66,.16)' }}>
             <span className="w-5 h-5 md:w-8 md:h-8 rounded-md md:rounded-lg grid place-items-center flex-none" style={{ background: soft, color }}><Icon className="w-3 h-3 md:w-[18px] md:h-[18px]" strokeWidth={2.4} /></span>
             <span className="text-left leading-tight">
